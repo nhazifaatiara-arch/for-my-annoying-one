@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Stipen</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #080808;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="heartCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("heartCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const PHRASES = [
+      "Aku senang bisa kenal kamu, Stipen",
+      "I'm glad I got to know you, Stipen",
+      "Me alegra haberte conocido, Stipen",
+      "Je suis content de t'avoir connu, Stipen",
+      "Schön, dich kennengelernt zu haben, Stipen",
+      "Sono felice di averti conosciuto, Stipen",
+      "Fico feliz por ter te conhecido, Stipen",
+      "널 알게 돼서 기뻐, Stipen",
+      "知ることができて嬉しいよ、Stipen",
+      "很高兴认识你，Stipen",
+      "Рад был познакомиться с тобой, Stipen",
+      "سعيد بمعرفتك، Stipen",
+      "Seni tanıdığıma sevindim, Stipen",
+      "Leuk om je te hebben leren kennen, Stipen",
+      "Kul att lära känna dig, Stipen",
+      "Cieszę się, że cię poznałem, Stipen",
+      "Mình rất vui được biết bạn, Stipen",
+      "Χαίρομαι που σε γνώρισα, Stipen",
+      "तुमसे मिलकर अच्छा लगा, Stipen",
+      "Masaya akong nakilala ka, Stipen"
+    ];
+
+    const COLORS = [
+      "#ff2424",
+      "#ff3d24",
+      "#ff5726",
+      "#ff7029",
+      "#ff852e",
+      "#f01e1e",
+      "#ff331f"
+    ];
+
+    let points = [];
+    let currentIndex = 0;
+    let animationFrameId;
+
+    function heartPoint(t, scale) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y =
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t);
+      // Balik sumbu Y karena di canvas +y ke bawah
+      return { x: x * scale, y: -y * scale };
+    }
+
+    function init() {
+      cancelAnimationFrame(animationFrameId);
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = "#080808";
+      ctx.fillRect(0, 0, width, height);
+
+      const minDim = Math.min(width, height);
+      // Skala hati disesuaikan agar pas di layar dan lekukannya tegas
+      const scale = Math.max(10, minDim / 34);
+      const centerX = width / 2;
+      const centerY = height / 2 + scale * 1.5;
+
+      points = [];
+      const placed = [];
+      const maxAttempts = 2200;
+      const targetCount = 120;
+
+      for (let attempt = 0; attempt < maxAttempts && points.length < targetCount; attempt++) {
+        const t = Math.random() * 2 * Math.PI;
+        // Sebagian besar di area luar/tengah agar siluet hati tegas, sedikit di dalam
+        const r = Math.pow(Math.random(), 0.45);
+
+        const hp = heartPoint(t, scale);
+        const px = centerX + hp.x * r;
+        const py = centerY + hp.y * r;
+
+        const phrase = PHRASES[points.length % PHRASES.length];
+        const fontSize = Math.round(
+          Math.max(15, Math.min(23, minDim / 36)) * (0.82 + r * 0.25)
+        );
+
+        ctx.font = `bold ${fontSize}px "Segoe UI", Arial, sans-serif`;
+        const textWidth = ctx.measureText(phrase).width;
+        const textHeight = fontSize * 1.2;
+
+        // Cek jarak supaya tidak terlalu menumpuk satu sama lain
+        let tooClose = false;
+        for (const p of placed) {
+          if (
+            Math.abs(px - p.x) < (textWidth + p.w) * 0.42 &&
+            Math.abs(py - p.y) < (textHeight + p.h) * 0.65
+          ) {
+            tooClose = true;
+            break;
+          }
+        }
+
+        if (!tooClose) {
+          points.push({
+            x: px,
+            y: py,
+            phrase,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            size: fontSize
+          });
+          placed.push({ x: px, y: py, w: textWidth, h: textHeight });
+        }
+      }
+
+      // Muncul bertahap dari bawah ke atas seperti animasi awal
+      points.sort((a, b) => b.y - a.y);
+      currentIndex = 0;
+
+      animate();
+    }
+
+    function animate() {
+      const batchSize = 2;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < batchSize && currentIndex < points.length; i++, currentIndex++) {
+        const item = points[currentIndex];
+        ctx.font = `bold ${item.size}px "Segoe UI", Arial, sans-serif`;
+        ctx.fillStyle = item.color;
+        ctx.fillText(item.phrase, item.x, item.y);
+      }
+
+      if (currentIndex < points.length) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    }
+
+    window.addEventListener("resize", init);
+    init();
+  </script>
+</body>
+</html>
